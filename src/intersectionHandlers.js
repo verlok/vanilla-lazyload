@@ -1,25 +1,27 @@
-import { safeCallback } from "./callback";
-import { load } from "./load";
-import { hadStartedLoading, hasEmptyStatus, setStatus } from "./data";
-import { cancelLoading } from "./cancelOnExit";
-import { unobserveEntered } from "./unobserve";
-import { statusEntered } from "./elementStatus";
-import { addClass, removeClass } from "./class";
+import { safeCallback } from "./callback.js";
+import { load } from "./load.js";
+import { hadStartedLoading, hasEmptyStatus, setStatus } from "./data.js";
+import { cancelLoading } from "./cancelOnExit.js";
+import { unobserveEntered } from "./unobserve.js";
+import { statusEntered } from "./elementStatus.js";
+import { addClass, removeClass } from "./class.js";
 
 export const onEnter = (element, entry, settings, instance) => {
   const dontLoad = hadStartedLoading(element); /* Save status
         before setting it, to prevent loading it again. Fixes #526. */
-  setStatus(element, statusEntered);
+  if (!dontLoad) {
+    setStatus(element, statusEntered);
+  }
   addClass(element, settings.class_entered);
   removeClass(element, settings.class_exited);
   unobserveEntered(element, settings, instance);
   safeCallback(settings.callback_enter, element, entry, instance);
-  if (dontLoad) return;
+  if (dontLoad) {return;}
   load(element, settings, instance);
 };
 
 export const onExit = (element, entry, settings, instance) => {
-  if (hasEmptyStatus(element)) return; //Ignore the first pass, at landing
+  if (hasEmptyStatus(element)) {return;} //Ignore the first pass, at landing
   addClass(element, settings.class_exited);
   cancelLoading(element, entry, settings, instance);
   safeCallback(settings.callback_exit, element, entry, instance);

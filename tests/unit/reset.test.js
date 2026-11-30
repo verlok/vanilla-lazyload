@@ -1,24 +1,18 @@
-import expectExtend from "./lib/expectExtend";
-import getFakeInstance from "./lib/getFakeInstance";
-import { getExtendedSettings } from "../../src/defaults";
-import { expect, beforeEach, afterEach, describe, test } from "@jest/globals";
+import expectExtend from "./lib/expectExtend.js";
+import { expect, beforeEach, afterEach, describe, test } from "vitest";
 
-import { resetSourcesImg } from "../../src/reset";
+import { resetSourcesImg } from "../../src/reset.js";
 
 expectExtend(expect);
 
-var outerDiv, settings, instance;
+let outerDiv;
 
 beforeEach(() => {
   outerDiv = document.createElement("div");
-  settings = getExtendedSettings();
-  instance = getFakeInstance();
 });
 
 afterEach(() => {
   outerDiv = null;
-  settings = null;
-  instance = null;
 });
 
 describe("resetSourcesImg", () => {
@@ -36,7 +30,7 @@ describe("resetSourcesImg", () => {
     img = null;
   });
 
-  test("with initially empty src and srcset", () => {
+  test("removes src, srcset and sizes from img", () => {
     img.setAttribute("src", url1);
     img.setAttribute("srcset", url200);
     img.setAttribute("sizes", sizes50);
@@ -45,5 +39,20 @@ describe("resetSourcesImg", () => {
     expect(img).not.toHaveAttribute("srcset");
     expect(img).not.toHaveAttribute("sizes");
   });
-});
 
+  test("removes src, srcset and sizes from picture sources as well", () => {
+    const picture = document.createElement("picture");
+    const source = document.createElement("source");
+    source.setAttribute("srcset", url200);
+    source.setAttribute("sizes", sizes50);
+    const picImg = document.createElement("img");
+    picImg.setAttribute("src", url1);
+    picture.appendChild(source);
+    picture.appendChild(picImg);
+
+    resetSourcesImg(picImg);
+    expect(source).not.toHaveAttribute("srcset");
+    expect(source).not.toHaveAttribute("sizes");
+    expect(picImg).not.toHaveAttribute("src");
+  });
+});

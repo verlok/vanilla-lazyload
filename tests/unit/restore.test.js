@@ -1,10 +1,13 @@
-import expectExtend from "./lib/expectExtend";
-import getFakeInstance from "./lib/getFakeInstance";
-import { beforeEach, afterEach, describe, expect, test } from "@jest/globals";
-import { getExtendedSettings } from "../../src/defaults";
-import { restore } from "../../src/restore";
-import { load } from "../../src/load";
-import { getStatus } from "../../src/data";
+import expectExtend from "./lib/expectExtend.js";
+import getFakeInstance from "./lib/getFakeInstance.js";
+import { beforeEach, afterEach, describe, expect, test } from "vitest";
+import { getExtendedSettings } from "../../src/defaults.js";
+import { restore } from "../../src/restore.js";
+import { load } from "../../src/load.js";
+import { getStatus } from "../../src/data.js";
+import { hasOriginalAttrs } from "../../src/originalAttributes.js";
+import { hasEventListeners } from "../../src/event.js";
+import { getTempImage } from "../../src/tempImage.js";
 
 const url1 = "1.gif";
 const url2 = "2.gif";
@@ -179,7 +182,7 @@ describe("restore for iframe", () => {
 
   test("when load hasn't been called on the element", () => {
     restore(iframe);
-    expect(iframe).not.toHaveAttribute("srcset");
+    expect(iframe).not.toHaveAttribute("src");
   });
 
   test("with initially empty src", () => {
@@ -213,11 +216,8 @@ describe("restore for iframe", () => {
 describe("restore for single background image", () => {
   let innerDiv;
 
-  // Note: BUG in JsDOM doesn't return `url("")` with quotes inside
-
   beforeEach(() => {
-    outerDiv.appendChild((innerDiv = document.createElement("iframe")));
-    //innerDiv.llTempImage = document.createElement("iframe");
+    outerDiv.appendChild((innerDiv = document.createElement("div")));
   });
 
   afterEach(() => {
@@ -231,23 +231,29 @@ describe("restore for single background image", () => {
   });
 
   test("with initially empty style attribute", () => {
-    innerDiv.setAttribute("data-bg", `url(${url200})`);
+    innerDiv.setAttribute("data-bg", url200);
     load(innerDiv, settings, instance);
+    expect(innerDiv.style.backgroundImage).toMatch(
+      new RegExp(`^url\\("?${url200.replace(".", "\\.")}"?\\)$`)
+    );
     restore(innerDiv, settings);
     expect(innerDiv.style.backgroundImage).toBe("");
+    expect(getTempImage(innerDiv)).toBeUndefined();
   });
-  test("with initial valye in style attribute", () => {
+
+  test("with initial value in style attribute", () => {
     innerDiv.style.padding = "1px";
-    innerDiv.setAttribute("data-bg", `url(${url400})`);
+    innerDiv.setAttribute("data-bg", url400);
     load(innerDiv, settings, instance);
     restore(innerDiv, settings);
     expect(innerDiv.style.backgroundImage).toBe("");
     expect(innerDiv.style.padding).toBe("1px");
   });
+
   test("with initially present style and background", () => {
     innerDiv.style.padding = "1px";
     innerDiv.style.backgroundImage = `url(${url400})`;
-    innerDiv.setAttribute("data-bg", `url(${url200})`);
+    innerDiv.setAttribute("data-bg", url200);
     load(innerDiv, settings, instance);
     restore(innerDiv, settings);
     expect(innerDiv.style.backgroundImage).toMatch(
@@ -256,7 +262,7 @@ describe("restore for single background image", () => {
   });
 
   test("has no classes nor status after restore", () => {
-    innerDiv.setAttribute("data-bg", `url(${url200})`);
+    innerDiv.setAttribute("data-bg", url200);
     load(innerDiv, settings, instance);
     restore(innerDiv, settings);
     expect(innerDiv).not.toHaveClassName("applied");
@@ -269,9 +275,7 @@ describe("restore for single background image", () => {
   });
 });
 
-// TO DO FROM HERE
-
-describe("resetMultiBackground for multiple background image", () => {
+describe("restore for multiple background image", () => {
   let innerDiv;
 
   beforeEach(() => {
@@ -393,5 +397,36 @@ describe("restore for video", () => {
     expect(video).not.toHaveClassName("entered");
     expect(video).not.toHaveClassName("exited");
     expect(getStatus(video)).toBeNull();
+  });
+
+  test("cleans up source original attrs and active listeners", () => {
+    const picture = document.createElement("picture");
+    const source = document.createElement("source");
+    const img = document.createElement("img");
+    source.setAttribute("data-srcset", url200);
+    img.setAttribute("data-src", url100);
+    picture.appendChild(source);
+    picture.appendChild(img);
+
+    load(img, settings, instance);
+    expect(hasOriginalAttrs(source)).toBe(true);
+    expect(hasEventListeners(img)).toBe(true);
+
+    restore(img, settings);
+    expect(hasOriginalAttrs(source)).toBe(false);
+    expect(hasOriginalAttrs(img)).toBe(false);
+    expect(hasEventListeners(img)).toBe(false);
+  });
+});
+
+describe("restore for object", () => {
+  test("restores data attribute", () => {
+    const obj = document.createElement("object");
+    obj.setAttribute("data", "old.svg");
+    obj.setAttribute("data-src", "new.svg");
+    load(obj, settings, instance);
+    expect(obj).toHaveAttributeValue("data", "new.svg");
+    restore(obj, settings);
+    expect(obj).toHaveAttributeValue("data", "old.svg");
   });
 });

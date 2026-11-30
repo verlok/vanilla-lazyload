@@ -1,39 +1,27 @@
 import { expect, test } from "@playwright/test";
 
-const pagesWithSimpleImages = [
-  { url: "/demos/background_images.html", description: "Background images" }
-];
+test("Background images", async ({ page }) => {
+  await page.goto("/demos/background_images.html");
+  await page.waitForLoadState("load");
 
-for (const { url, description } of pagesWithSimpleImages) {
-  test(description, async ({ page }) => {
-    await page.goto(url);
-    const lazyElements = await page.locator(".lazy");
-    await page.waitForLoadState("load");
-    const elementsCount = await lazyElements.count();
+  const lazyElements = page.locator(".lazy");
+  const elementsCount = await lazyElements.count();
+  expect(elementsCount).toBeGreaterThan(2);
 
-    const devicePixelRatio = await page.evaluate(() => window.devicePixelRatio);
+  await expect(lazyElements.last()).not.toHaveAttribute("data-ll-status", /.+/);
 
-    // Eventually scroll into view and check if it loads
-    for (let i = 0; i < elementsCount; i++) {
-      const element = lazyElements.nth(i);
-      await element.scrollIntoViewIfNeeded();
+  const devicePixelRatio = await page.evaluate(() => window.devicePixelRatio);
 
-      // Set expectations
-      const dataBg = await element.getAttribute("data-bg");
-      const dataBgHidpi = await element.getAttribute("data-bg-hidpi");
-      const expectedBg = `background-image: url("${dataBg}");`;
-      const expectedHiDpiBg = `background-image: url("${dataBgHidpi}");`;
+  for (let i = 0; i < elementsCount; i++) {
+    const element = lazyElements.nth(i);
+    await element.scrollIntoViewIfNeeded();
 
-      if (!dataBgHidpi) {
-        await expect(element).toHaveAttribute("style", expectedBg);
-        continue;
-      }
+    const dataBg = await element.getAttribute("data-bg");
+    const dataBgHidpi = await element.getAttribute("data-bg-hidpi");
+    const expectedUrl = devicePixelRatio > 1 && dataBgHidpi ? dataBgHidpi : dataBg;
 
-      if (devicePixelRatio > 1) {
-        await expect(element).toHaveAttribute("style", expectedHiDpiBg);
-      } else {
-        await expect(element).toHaveAttribute("style", expectedBg);
-      }
-    }
-  });
-}
+    await expect(element).toHaveAttribute("style", `background-image: url("${expectedUrl}");`);
+    await expect(element).toHaveAttribute("data-ll-status", "loaded");
+    await expect(element).toHaveClass(/\bloaded\b/);
+  }
+});

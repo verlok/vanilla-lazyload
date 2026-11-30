@@ -5,31 +5,43 @@
   "main": "dist/lazyload.min.js",
   "module": "dist/esm/lazyload.js",
   "browser": "dist/lazyload.min.js",
+  "types": "typings/lazyload.d.ts",
   "typings": "typings/lazyload.d.ts",
-  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./typings/lazyload.d.ts",
+      "import": "./dist/esm/lazyload.js",
+      "require": "./dist/lazyload.min.js",
+      "default": "./dist/esm/lazyload.js"
+    },
+    "./package.json": "./package.json"
+  },
   "devDependencies": {
-    "@babel/core": "^7.29.6",
-    "@babel/preset-env": "^7.24.3",
-    "@jest/globals": "^29.7.0",
+    "@eslint/js": "^9.39.0",
     "@playwright/test": "^1.56.1",
-    "@rollup/plugin-babel": "^6.0.4",
-    "@rollup/plugin-node-resolve": "^15.2.3",
     "@rollup/plugin-terser": "^1.0.0",
     "@types/node": "^20.12.2",
-    "jest": "^29.7.0",
-    "jest-environment-jsdom": "^30.3.0",
+    "eslint": "^9.39.0",
+    "globals": "^16.0.0",
     "http-server": "^14.1.1",
-    "rollup": "^4.60.0"
+    "jsdom": "^26.1.0",
+    "prettier": "^3.5.3",
+    "rollup": "^4.60.0",
+    "vitest": "^3.1.1"
   },
   "scripts": {
-    "serve": "npx http-server -p 4200",
+    "start": "npm run serve",
+    "serve": "http-server -p 4200",
     "build": "rollup -c",
     "dev": "rollup -c --watch",
-    "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "jest",
-    "watch-test:unit": "jest --watch",
+    "lint": "eslint src tests",
+    "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\"",
+    "test:unit": "vitest run",
+    "watch-test:unit": "vitest",
     "test:e2e": "playwright test",
-    "test-watch:e2e": "npx playwright test --ui"
+    "test-watch:e2e": "npx playwright test --ui",
+    "test": "npm run lint && npm run test:unit && npm run build && npm run test:e2e",
+    "prepublishOnly": "npm run build"
   },
   "files": [
     "dist",

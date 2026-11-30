@@ -12,7 +12,7 @@
    *
    * @default document
    */
-  container?: HTMLElement;
+  container?: HTMLElement | Document | null;
 
   /**
    * A number of pixels representing the outer distance off the scrolling area
@@ -32,7 +32,7 @@
    *
    * @see https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/rootMargin
    */
-  thresholds?: string;
+  thresholds?: string | null;
 
   /**
    * The name of the data attribute containing the element URL to load,
@@ -67,8 +67,7 @@
    * The name of the data attribute containing the URL of `background-image`
    * to load lazily, excluding the `"data-"` part.
    * E.g. if your data attribute is named `"data-bg"`, just pass `"bg"`.
-   * The attribute value must be a valid value for `background-image`,
-   * including the `url()` part of the CSS instruction.
+   * The attribute value must be the image URL without `url()` (LazyLoad wraps it automatically).
    *
    * @default "bg"
    */
@@ -78,8 +77,7 @@
    * The name of the data attribute containing the URL of `background-image`
    * to load lazily on HiDPI screens, excluding the `"data-"` part.
    * E.g. if your data attribute is named `"data-bg-hidpi"`, just pass `"bg-hidpi"`.
-   * The attribute value must be a valid value for `background-image`,
-   * including the `url()` part of the CSS instruction.
+   * The attribute value must be the image URL without `url()` (LazyLoad wraps it automatically).
    *
    * @default "bg-hidpi"
    */
@@ -280,6 +278,11 @@
   restore_on_error?: boolean;
 }
 
+export type LazyLoadElements =
+  | NodeListOf<HTMLElement>
+  | HTMLCollectionOf<HTMLElement>
+  | HTMLElement[];
+
 export interface ILazyLoadInstance {
   /**
    * Make LazyLoad to re-check the DOM for `elements_selector` elements inside its `container`.
@@ -288,7 +291,7 @@ export interface ILazyLoadInstance {
    *
    * Update LazyLoad after you added or removed DOM elements to the page.
    */
-  update: (elements?: NodeListOf<HTMLElement>) => void;
+  update: (elements?: LazyLoadElements) => void;
 
   /**
    * Destroys the instance, unsetting instance variables and removing listeners.
@@ -308,7 +311,7 @@ export interface ILazyLoadInstance {
    *
    * To load all the remaining elements in advance
    */
-  loadAll: () => void;
+  loadAll: (elements?: LazyLoadElements) => void;
 
   /**
    * Restores DOM to its original state. Note that it doesn't destroy LazyLoad,
@@ -336,7 +339,7 @@ export interface ILazyLoadInstance {
 }
 
 export interface ILazyLoad {
-  new (options?: ILazyLoadOptions, elements?: NodeListOf<HTMLElement>): ILazyLoadInstance;
+  new (options?: ILazyLoadOptions, elements?: LazyLoadElements): ILazyLoadInstance;
 
   /**
    * Immediately loads the lazy `element`.
@@ -349,7 +352,7 @@ export interface ILazyLoad {
    *
    * To load an `element` at mouseover or at any other event different than "entering the viewport"
    */
-  load(element: HTMLElement, settings: ILazyLoadOptions): void;
+  load(element: HTMLElement, settings?: ILazyLoadOptions): void;
 
   /**
    * Resets the internal status of the given element.
@@ -363,5 +366,5 @@ export interface ILazyLoad {
   resetStatus(element: HTMLElement): void;
 }
 
-declare var LazyLoad: ILazyLoad;
+declare const LazyLoad: ILazyLoad;
 export default LazyLoad;

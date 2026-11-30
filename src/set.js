@@ -1,32 +1,42 @@
 import { DATA, POSTER, SIZES, SRC, SRCSET } from "./constants.js";
-import { getData, setStatus } from "./data";
-import { statusApplied, statusLoading } from "./elementStatus";
-import { safeCallback } from "./callback";
-import { addClass } from "./class";
-import { getTempImage } from "./tempImage";
-import { isHiDpi } from "./environment";
-import { unobserve } from "./unobserve";
-import { updateLoadingCount } from "./counters";
-import { forEachPictureSource, forEachVideoSource } from "./forEachSource";
-import { attrsData, attrsSrc, attrsSrcPoster, attrsSrcSrcsetSizes, setOriginalsObject } from "./originalAttributes";
+import { getData, setStatus } from "./data.js";
+import { statusApplied, statusLoading } from "./elementStatus.js";
+import { safeCallback } from "./callback.js";
+import { addClass } from "./class.js";
+import { addTempImage, getTempImage } from "./tempImage.js";
+import { isHiDpi } from "./environment.js";
+import { unobserve } from "./unobserve.js";
+import { decreaseToLoadCount, updateLoadingCount } from "./counters.js";
+import { forEachPictureSource, forEachVideoSource } from "./forEachSource.js";
+import {
+  attrsData,
+  attrsSrc,
+  attrsSrcPoster,
+  attrsSrcSrcsetSizes,
+  saveOriginalBackgroundStyle,
+  setOriginalsObject
+} from "./originalAttributes.js";
+import { addOneShotEventListeners, checkFinish } from "./event.js";
 
 export const manageApplied = (element, settings, instance) => {
   addClass(element, settings.class_applied);
   setStatus(element, statusApplied);
   // Instance is not provided when loading is called from static class
-  if (!instance) return;
+  if (!instance) {return;}
+  decreaseToLoadCount(instance);
   if (settings.unobserve_completed) {
     // Unobserve now because we can't do it on load
     unobserve(element, instance);
   }
   safeCallback(settings.callback_applied, element, instance);
+  checkFinish(settings, instance);
 };
 
 export const manageLoading = (element, settings, instance) => {
   addClass(element, settings.class_loading);
   setStatus(element, statusLoading);
   // Instance is not provided when loading is called from static class
-  if (!instance) return;
+  if (!instance) {return;}
   updateLoadingCount(instance, +1);
   safeCallback(settings.callback_loading, element, instance);
 };
@@ -78,8 +88,11 @@ export const setSourcesObject = (object, settings) => {
 export const setBackground = (element, settings, instance) => {
   const bg1xValue = getData(element, settings.data_bg);
   const bgHiDpiValue = getData(element, settings.data_bg_hidpi);
-  const bgDataValue = isHiDpi && bgHiDpiValue ? bgHiDpiValue : bg1xValue;
-  if (!bgDataValue) return;
+  const bgDataValue = isHiDpi() && bgHiDpiValue ? bgHiDpiValue : bg1xValue;
+  if (!bgDataValue) {return;}
+  saveOriginalBackgroundStyle(element);
+  addTempImage(element);
+  addOneShotEventListeners(element, settings, instance);
   element.style.backgroundImage = `url("${bgDataValue}")`;
   getTempImage(element).setAttribute(SRC, bgDataValue);
   manageLoading(element, settings, instance);
@@ -91,10 +104,11 @@ export const setBackground = (element, settings, instance) => {
 export const setMultiBackground = (element, settings, instance) => {
   const bg1xValue = getData(element, settings.data_bg_multi);
   const bgHiDpiValue = getData(element, settings.data_bg_multi_hidpi);
-  const bgDataValue = isHiDpi && bgHiDpiValue ? bgHiDpiValue : bg1xValue;
+  const bgDataValue = isHiDpi() && bgHiDpiValue ? bgHiDpiValue : bg1xValue;
   if (!bgDataValue) {
     return;
   }
+  saveOriginalBackgroundStyle(element);
   element.style.backgroundImage = bgDataValue;
   manageApplied(element, settings, instance);
 };
@@ -104,8 +118,9 @@ export const setImgsetBackground = (element, settings, instance) => {
   if (!bgImgSetDataValue) {
     return;
   }
+  saveOriginalBackgroundStyle(element);
   const imgSetValues = bgImgSetDataValue.split("|");
-  let bgImageValues = imgSetValues.map((value) => `image-set(${value})`);
+  const bgImageValues = imgSetValues.map((value) => `image-set(${value})`);
   element.style.backgroundImage = bgImageValues.join();
   manageApplied(element, settings, instance);
 };

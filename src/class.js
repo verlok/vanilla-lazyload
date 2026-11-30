@@ -1,4 +1,4 @@
-import { runningOnBrowser } from "./environment";
+import { runningOnBrowser } from "./environment.js";
 
 export const addClass = (element, className) => {
   if (!runningOnBrowser) {

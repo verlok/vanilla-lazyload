@@ -1,29 +1,31 @@
-import { getExtendedSettings } from "./defaults";
-import { autoInitialize } from "./autoInitialize";
-import { load } from "./load";
-import { setObserver, updateObserver } from "./intersectionObserver";
-import { isBot, runningOnBrowser } from "./environment";
-import { loadAllNative, shouldUseNative } from "./native";
-import { resetOnlineCheck, setOnlineCheck } from "./online";
-import { getElementsToLoad, queryElements } from "./dom";
-import { resetStatus } from "./data";
-import { setToLoadCount } from "./counters";
-import { unobserve } from "./unobserve";
-import { restore } from "./restore";
-import { deleteOriginalAttrs } from "./originalAttributes";
+import { getExtendedSettings } from "./defaults.js";
+import { autoInitialize } from "./autoInitialize.js";
+import { load } from "./load.js";
+import { setObserver, updateObserver } from "./intersectionObserver.js";
+import { isBot, runningOnBrowser } from "./environment.js";
+import { loadAllNative, shouldUseNative } from "./native.js";
+import { resetOnlineCheck, setOnlineCheck } from "./online.js";
+import { getElementsToLoad, queryElements } from "./dom.js";
+import { resetStatus } from "./data.js";
+import { setToLoadCount } from "./counters.js";
+import { unobserve } from "./unobserve.js";
+import { restore } from "./restore.js";
+import { cleanupElementListeners } from "./event.js";
+import { deleteOriginalAttrsForElement } from "./restoreAttributes.js";
 
-const LazyLoad = function(customSettings, elements) {
-  const settings = getExtendedSettings(customSettings);
-  this._settings = settings;
-  this.loadingCount = 0;
-  setObserver(settings, this);
-  setOnlineCheck(settings, this);
-  this.update(elements);
-};
+class LazyLoad {
+  constructor(customSettings, elements) {
+    const settings = getExtendedSettings(customSettings);
+    this._settings = settings;
+    this.loadingCount = 0;
+    setObserver(settings, this);
+    setOnlineCheck(settings, this);
+    this.update(elements);
+  }
 
-LazyLoad.prototype = {
-  update: function(givenNodeset) {
+  update(givenNodeset) {
     const settings = this._settings;
+    if (!settings) {return;}
     const elementsToLoad = getElementsToLoad(givenNodeset, settings);
     setToLoadCount(this, elementsToLoad.length);
 
@@ -37,18 +39,20 @@ LazyLoad.prototype = {
     }
 
     updateObserver(this._observer, elementsToLoad);
-  },
+  }
 
-  destroy: function() {
+  destroy() {
+    if (!this._settings) {return;}
     // Observer
     if (this._observer) {
       this._observer.disconnect();
     }
     // Clean handlers
     resetOnlineCheck(this);
-    // Clean custom attributes on elements
+    // Clean custom attributes and active listeners on elements
     queryElements(this._settings).forEach((element) => {
-      deleteOriginalAttrs(element);
+      cleanupElementListeners(element);
+      deleteOriginalAttrsForElement(element);
     });
     // Delete all internal props
     delete this._observer;
@@ -56,33 +60,35 @@ LazyLoad.prototype = {
     delete this._onlineHandler;
     delete this.loadingCount;
     delete this.toLoadCount;
-  },
+  }
 
-  loadAll: function(elements) {
+  loadAll(elements) {
     const settings = this._settings;
+    if (!settings) {return;}
     const elementsToLoad = getElementsToLoad(elements, settings);
     elementsToLoad.forEach((element) => {
       unobserve(element, this);
       load(element, settings, this);
     });
-  },
+  }
 
-  restoreAll: function() {
+  restoreAll() {
     const settings = this._settings;
+    if (!settings) {return;}
     queryElements(settings).forEach((element) => {
       restore(element, settings);
     });
   }
-};
 
-LazyLoad.load = (element, customSettings) => {
-  const settings = getExtendedSettings(customSettings);
-  load(element, settings);
-};
+  static load(element, customSettings) {
+    const settings = getExtendedSettings(customSettings);
+    load(element, settings);
+  }
 
-LazyLoad.resetStatus = (element) => {
-  resetStatus(element);
-};
+  static resetStatus(element) {
+    resetStatus(element);
+  }
+}
 
 // Automatic instances creation if required (useful for async script loading)
 if (runningOnBrowser) {

@@ -1,9 +1,11 @@
+const tempImages = new WeakMap();
+
 export const addTempImage = (element) => {
-  element.llTempImage = document.createElement("IMG");
+  tempImages.set(element, document.createElement("IMG"));
 };
 
 export const deleteTempImage = (element) => {
-  delete element.llTempImage;
+  tempImages.delete(element);
 };
 
-export const getTempImage = (element) => element.llTempImage;
+export const getTempImage = (element) => tempImages.get(element);

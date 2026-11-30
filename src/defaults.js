@@ -1,8 +1,8 @@
-import { isBot, runningOnBrowser } from "./environment";
+import { runningOnBrowser } from "./environment.js";
 
 const defaultSettings = {
   elements_selector: ".lazy",
-  container: isBot || runningOnBrowser ? document : null,
+  container: runningOnBrowser ? document : null,
   threshold: 300,
   thresholds: null,
   data_src: "src",
@@ -35,6 +35,7 @@ const defaultSettings = {
   restore_on_error: false
 };
 
-export const getExtendedSettings = (customSettings) => {
-  return Object.assign({}, defaultSettings, customSettings);
-};
+export const getExtendedSettings = (customSettings) => ({
+  ...defaultSettings,
+  ...customSettings
+});
