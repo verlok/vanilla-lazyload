@@ -189,7 +189,7 @@ jobs:
           path: dist
 
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Build Jekyll site
         uses: actions/jekyll-build-pages@v1
