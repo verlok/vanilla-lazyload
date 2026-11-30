@@ -132,7 +132,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist-zip
           path: .
@@ -183,7 +183,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Download built dist into ./dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: dist-bundle
           path: dist
