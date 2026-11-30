@@ -22,6 +22,7 @@
     "rollup": "^4.60.0"
   },
   "scripts": {
+    "start": "npm run serve",
     "serve": "npx http-server -p 4200",
     "build": "rollup -c",
     "dev": "rollup -c --watch",
