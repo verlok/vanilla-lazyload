@@ -1,12 +1,12 @@
-import expectExtend from "./lib/expectExtend";
-import getFakeInstance from "./lib/getFakeInstance";
-import { expect, beforeEach, afterEach, describe, test } from "@jest/globals";
+import expectExtend from "./lib/expectExtend.js";
+import getFakeInstance from "./lib/getFakeInstance.js";
+import { expect, beforeEach, afterEach, describe, test, vi } from "vitest";
 
-import { cancelLoading } from "../../src/cancelOnExit";
-import { getExtendedSettings } from "../../src/defaults";
-import { getStatus, setStatus } from "../../src/data";
-import { statusLoaded } from "../../src/elementStatus";
-import { setSources } from "../../src/set";
+import { cancelLoading } from "../../src/cancelOnExit.js";
+import { getExtendedSettings } from "../../src/defaults.js";
+import { getStatus, setStatus } from "../../src/data.js";
+import { statusLoaded } from "../../src/elementStatus.js";
+import { setSources } from "../../src/set.js";
 
 expectExtend(expect);
 
@@ -92,7 +92,7 @@ describe("Cancel loading on img", () => {
   });
 
   test("Callbacks are called", () => {
-    const cancelCb = jest.fn();
+    const cancelCb = vi.fn();
     settings.callback_cancel = cancelCb;
     setSources(img, settings, instance);
     cancelLoading(img, entry, settings, instance);

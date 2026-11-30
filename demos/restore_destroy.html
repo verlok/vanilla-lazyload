@@ -27,11 +27,20 @@
         visibility: hidden;
       }
 
+      ul li a {
+        background: #f2f2f2;
+        outline: 1px dashed #ccc;
+        width: 220px;
+        height: 280px;
+      }
+
       .buttons {
         position: fixed;
         bottom: 10px;
         left: 50%;
-        margin-left: -10em;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 0.5em;
       }
       .buttons button {
         height: 3em;
@@ -42,9 +51,15 @@
 
   <body>
     <h1>Restore and Destroy demo</h1>
+    <p>
+      Images 01–02 are eager. Scroll down to load lazy images, then click <strong>Restore</strong> to
+      reset the DOM to its pre-LazyLoad state, <strong>Destroy</strong> to tear down the instance,
+      and <strong>Init</strong> to start a fresh LazyLoad instance.
+    </p>
     <div class="buttons">
       <button id="restore">Restore</button>
       <button id="destroy">Destroy</button>
+      <button id="init" disabled>Init</button>
     </div>
     <div id="results1" class="results">
       <ul>
@@ -478,42 +493,80 @@
           logElementEvent("🔥 CANCEL", element);
         };
 
-        ll = new LazyLoad({
-          // Assign the callbacks defined above
-          callback_enter: callback_enter,
-          callback_exit: callback_exit,
-          callback_cancel: callback_cancel,
-          callback_loading: callback_loading,
-          callback_loaded: callback_loaded,
-          callback_error: callback_error,
-          callback_finish: callback_finish
-        });
-
+        var restoreButton = document.getElementById("restore");
         var destroyButton = document.getElementById("destroy");
+        var initButton = document.getElementById("init");
+        var ll = null;
+        var activeInterval = null;
+
+        function clearPendingInterval() {
+          if (activeInterval !== null) {
+            clearInterval(activeInterval);
+            activeInterval = null;
+          }
+        }
+
+        function initLazyLoad() {
+          clearPendingInterval();
+          ll = new LazyLoad({
+            // Assign the callbacks defined above
+            callback_enter: callback_enter,
+            callback_exit: callback_exit,
+            callback_cancel: callback_cancel,
+            callback_loading: callback_loading,
+            callback_loaded: callback_loaded,
+            callback_error: callback_error,
+            callback_finish: callback_finish
+          });
+          restoreButton.disabled = false;
+          restoreButton.innerText = "Restore";
+          destroyButton.disabled = false;
+          destroyButton.innerText = "Destroy";
+          initButton.disabled = true;
+        }
+
+        initLazyLoad();
 
         destroyButton.addEventListener("click", function () {
+          if (!ll) return;
+          clearPendingInterval();
           destroyButton.disabled = true;
+          restoreButton.disabled = true;
           destroyButton.innerText = "Waiting...";
-          var destroyInterval = setInterval(function () {
+          activeInterval = setInterval(function () {
+            if (!ll) {
+              clearPendingInterval();
+              return;
+            }
             if (ll.loadingCount > 0) return; // EXIT CONDITION
-            clearInterval(destroyInterval);
+            clearPendingInterval();
             ll.destroy();
             ll = null;
             destroyButton.innerText = "Destroyed";
-          }, 250);
+            initButton.disabled = false;
+          }, 100);
         });
 
-        var restoreButton = document.getElementById("restore");
         restoreButton.addEventListener("click", function () {
+          if (!ll) return;
+          clearPendingInterval();
           restoreButton.disabled = true;
           restoreButton.innerText = "Waiting...";
-          var restoreInterval = setInterval(function () {
+          activeInterval = setInterval(function () {
+            if (!ll) {
+              clearPendingInterval();
+              return;
+            }
             if (ll.loadingCount > 0) return; // EXIT CONDITION
-            clearInterval(restoreInterval);
+            clearPendingInterval();
             ll.restoreAll();
-            restoreButton.disabled = false;
-            restoreButton.innerText = "Restore";
-          }, 250);
+            restoreButton.innerText = "Restored";
+          }, 100);
+        });
+
+        initButton.addEventListener("click", function () {
+          if (ll) return;
+          initLazyLoad();
         });
       })();
     </script>

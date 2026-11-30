@@ -1,0 +1,205 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Verify version consistency across tag, package files, README, and CHANGELOG
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          node - <<'EOF'
+          const fs = require("node:fs");
+          const version = process.env.GITHUB_REF_NAME.replace(/^v/, "");
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          if (pkg.version !== version) {
+            throw new Error(`package.json version "${pkg.version}" !== tag version "${version}"`);
+          }
+
+          const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+          if (lock.version !== version || lock.packages?.[""]?.version !== version) {
+            throw new Error(`package-lock.json version does not match "${version}"`);
+          }
+
+          const readme = fs.readFileSync("README.md", "utf8");
+          const latestBanner = `The latest, recommended version of LazyLoad is **${version}**.`;
+          if (!readme.includes(latestBanner)) {
+            throw new Error(`README.md missing banner: ${latestBanner}`);
+          }
+          const minMatches = readme.match(
+            new RegExp(`vanilla-lazyload@${version.replace(/\./g, "\\.")}/dist/lazyload\\.min\\.js`, "g")
+          ) || [];
+          if (minMatches.length !== 3) {
+            throw new Error(`Expected 3 jsDelivr min.js references for @${version} in README.md, found ${minMatches.length}`);
+          }
+          if (!readme.includes(`vanilla-lazyload@${version}/+esm`)) {
+            throw new Error(`README.md missing jsDelivr +esm reference for @${version}`);
+          }
+
+          const changelog = fs.readFileSync("CHANGELOG.md", "utf8");
+          const headingRegex = new RegExp(`^#### ${version.replace(/\./g, "\\.")}\\s*$`, "m");
+          if (!headingRegex.test(changelog)) {
+            throw new Error(`CHANGELOG.md missing "#### ${version}" heading`);
+          }
+          console.log(`All version checks passed for ${version}`);
+          EOF
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build bundles
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
+      - name: Run E2E tests
+        run: npm run test:e2e
+
+      - name: Package dist archive
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          (cd dist && zip -r "../vanilla-lazyload-${VERSION}-dist.zip" .)
+
+      - name: Upload built dist directory
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist/
+
+      - name: Upload dist zip archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-zip
+          path: vanilla-lazyload-*-dist.zip
+
+  publish-npm:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Upgrade npm for OIDC Trusted Publishing
+        run: npm install -g npm@latest
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build bundles
+        run: npm run build
+
+      - name: Publish package to npm with provenance
+        run: npm publish --access public --provenance
+
+  github-release:
+    needs: [verify, publish-npm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-zip
+          path: .
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          VERSION="${{ needs.verify.outputs.version }}"
+          node - <<'EOF'
+          const fs = require("node:fs");
+          const version = process.env.GITHUB_REF_NAME.replace(/^v/, "");
+          const lines = fs.readFileSync("CHANGELOG.md", "utf8").split(/\r?\n/);
+          const startIdx = lines.findIndex((line) => line.trim() === `#### ${version}`);
+          if (startIdx === -1) {
+            throw new Error(`Could not find #### ${version} in CHANGELOG.md`);
+          }
+          const notes = [];
+          for (let i = startIdx + 1; i < lines.length; i++) {
+            if (/^#{2,4}\s+/.test(lines[i])) break;
+            notes.push(lines[i]);
+          }
+          const content = notes.join("\n").trim();
+          if (!content) {
+            throw new Error(`Empty changelog section for ${version}`);
+          }
+          fs.writeFileSync("release-notes.md", content + "\n");
+          EOF
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ needs.verify.outputs.version }}"
+          gh release create "$GITHUB_REF_NAME" "vanilla-lazyload-${VERSION}-dist.zip" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file release-notes.md
+
+  deploy-pages:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built dist into ./dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-bundle
+          path: dist
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Build Jekyll site
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

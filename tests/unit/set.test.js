@@ -1,10 +1,16 @@
-import expectExtend from "./lib/expectExtend";
-import getFakeInstance from "./lib/getFakeInstance";
-import { getExtendedSettings } from "../../src/defaults";
-import { expect, beforeEach, afterEach, describe, test, jest } from "@jest/globals";
+import expectExtend from "./lib/expectExtend.js";
+import getFakeInstance from "./lib/getFakeInstance.js";
+import { getExtendedSettings } from "../../src/defaults.js";
+import { expect, beforeEach, afterEach, describe, test, vi } from "vitest";
 
-import { setBackground, setMultiBackground, setImgsetBackground, setSources } from "../../src/set";
-import { decreaseToLoadCount, setToLoadCount } from "../../src/counters";
+import {
+  setBackground,
+  setMultiBackground,
+  setImgsetBackground,
+  setSources,
+  setSourcesNative
+} from "../../src/set.js";
+import { decreaseToLoadCount, setToLoadCount } from "../../src/counters.js";
 
 expectExtend(expect);
 
@@ -14,15 +20,40 @@ describe("applied backgrounds", () => {
     ["data-bg-set", 'url("1.gif") 1x, url("2.gif") 2x', setImgsetBackground]
   ])("unobserves completed %s elements", (attribute, value, applyBackground) => {
     const element = document.createElement("div");
-    const unobserve = jest.fn();
+    const unobserve = vi.fn();
     element.setAttribute(attribute, value);
-    applyBackground(element, getExtendedSettings(), { _observer: { unobserve } });
+    applyBackground(element, getExtendedSettings(), { _observer: { unobserve }, toLoadCount: 1, loadingCount: 0 });
     expect(unobserve).toHaveBeenCalledWith(element);
+  });
+
+  test("decrements toLoadCount and triggers callback_finish when last applied background completes", () => {
+    const element = document.createElement("div");
+    const callback_applied = vi.fn();
+    const callback_finish = vi.fn();
+    const mockInstance = { _observer: { unobserve: vi.fn() }, toLoadCount: 1, loadingCount: 0 };
+    const bgSetter = vi.fn();
+    Object.defineProperty(element.style, "backgroundImage", {
+      set: bgSetter,
+      get: () => "",
+      configurable: true
+    });
+    element.setAttribute("data-bg-set", 'url("1.gif") 1x|url("2.gif") 1x');
+
+    setImgsetBackground(
+      element,
+      getExtendedSettings({ callback_applied, callback_finish }),
+      mockInstance
+    );
+
+    expect(mockInstance.toLoadCount).toBe(0);
+    expect(bgSetter).toHaveBeenCalledWith('image-set(url("1.gif") 1x),image-set(url("2.gif") 1x)');
+    expect(callback_applied).toHaveBeenCalledWith(element, mockInstance);
+    expect(callback_finish).toHaveBeenCalledWith(mockInstance);
   });
 
   test("keeps observing when unobserve_completed is disabled", () => {
     const element = document.createElement("div");
-    const unobserve = jest.fn();
+    const unobserve = vi.fn();
     element.setAttribute("data-bg-multi", "url(1.gif), url(2.gif)");
     setMultiBackground(element, getExtendedSettings({ unobserve_completed: false }), { _observer: { unobserve } });
     expect(unobserve).not.toHaveBeenCalled();
@@ -146,7 +177,6 @@ describe("setBackground for single background image", () => {
 
   beforeEach(() => {
     outerDiv.appendChild((innerDiv = document.createElement("div")));
-    innerDiv.llTempImage = document.createElement("img");
   });
 
   afterEach(() => {
@@ -161,20 +191,27 @@ describe("setBackground for single background image", () => {
   });
   test("with initially present style attribute", () => {
     innerDiv.setAttribute("data-bg", url100);
-    innerDiv.style = {
-      padding: "1px"
-    };
+    innerDiv.style.padding = "1px";
     setBackground(innerDiv, settings, instance);
     expectBackgroundUrl(innerDiv, url100);
+    expect(innerDiv.style.padding).toBe("1px");
   });
   test("with initially present style and background", () => {
     innerDiv.setAttribute("data-bg", url200);
-    innerDiv.style = {
-      padding: "1px",
-      backgroundImage: `url(${url100})`
-    };
+    innerDiv.style.padding = "1px";
+    innerDiv.style.backgroundImage = `url(${url100})`;
     setBackground(innerDiv, settings, instance);
     expectBackgroundUrl(innerDiv, url200);
+    expect(innerDiv.style.padding).toBe("1px");
+  });
+  test("uses data-bg-hidpi when devicePixelRatio > 1", () => {
+    const originalDpr = window.devicePixelRatio;
+    Object.defineProperty(window, "devicePixelRatio", { value: 2, configurable: true });
+    innerDiv.setAttribute("data-bg", url100);
+    innerDiv.setAttribute("data-bg-hidpi", url200);
+    setBackground(innerDiv, settings, instance);
+    expectBackgroundUrl(innerDiv, url200);
+    Object.defineProperty(window, "devicePixelRatio", { value: originalDpr, configurable: true });
   });
 });
 
@@ -199,20 +236,27 @@ describe("setMultiBackground for multiple background image", () => {
   });
   test("with initially present style attribute", () => {
     innerDiv.setAttribute("data-bg-multi", `url(${url100})`);
-    innerDiv.style = {
-      padding: "1px"
-    };
+    innerDiv.style.padding = "1px";
     setMultiBackground(innerDiv, settings, instance);
     expectBackgroundUrl(innerDiv, url100);
+    expect(innerDiv.style.padding).toBe("1px");
   });
   test("with initially present style and background", () => {
     innerDiv.setAttribute("data-bg-multi", `url(${url200})`);
-    innerDiv.style = {
-      padding: "1px",
-      backgroundImage: `url(${url100})`
-    };
+    innerDiv.style.padding = "1px";
+    innerDiv.style.backgroundImage = `url(${url100})`;
     setMultiBackground(innerDiv, settings, instance);
     expectBackgroundUrl(innerDiv, url200);
+    expect(innerDiv.style.padding).toBe("1px");
+  });
+  test("uses data-bg-multi-hidpi when devicePixelRatio > 1", () => {
+    const originalDpr = window.devicePixelRatio;
+    Object.defineProperty(window, "devicePixelRatio", { value: 2, configurable: true });
+    innerDiv.setAttribute("data-bg-multi", `url(${url100})`);
+    innerDiv.setAttribute("data-bg-multi-hidpi", `url(${url200})`);
+    setMultiBackground(innerDiv, settings, instance);
+    expectBackgroundUrl(innerDiv, url200);
+    Object.defineProperty(window, "devicePixelRatio", { value: originalDpr, configurable: true });
   });
 });
 
@@ -236,15 +280,17 @@ describe("setSources for video", () => {
   });
 
   test("with initially empty src", () => {
-    video.load = jest.fn();
+    video.load = vi.fn();
     video.setAttribute("data-src", videoUrlAvi);
+    video.setAttribute("data-poster", "poster.jpg");
     setSources(video, settings, instance);
     expect(video).toHaveAttribute("src", videoUrlAvi);
+    expect(video).toHaveAttribute("poster", "poster.jpg");
     expect(video.load).toHaveBeenCalled();
   });
 
   test("with source elements", () => {
-    video.load = jest.fn();
+    video.load = vi.fn();
     video.setAttribute("data-src", videoUrlAvi);
     video.appendChild((source1 = document.createElement("source")));
     video.appendChild((source2 = document.createElement("source")));
@@ -305,5 +351,24 @@ describe("setSources for picture", () => {
     setSources(img, settings, instance);
     expect(source1).toHaveAttribute("srcset", url200);
     expect(source2).toHaveAttribute("srcset", url400);
+  });
+});
+
+describe("setSources for object and native", () => {
+  test("sets data attribute on object", () => {
+    const obj = document.createElement("object");
+    obj.setAttribute("data-src", "diagram.svg");
+    setSources(obj, settings, instance);
+    expect(obj).toHaveAttribute("data", "diagram.svg");
+  });
+
+  test("setSourcesNative sets attributes without incrementing loadingCount", () => {
+    const img = document.createElement("img");
+    img.setAttribute("data-src", "1.gif");
+    img.setAttribute("data-sizes", "50vw");
+    setSourcesNative(img, settings);
+    expect(img).toHaveAttribute("src", "1.gif");
+    expect(img).toHaveAttribute("sizes", "50vw");
+    expect(instance.loadingCount).toBe(0);
   });
 });

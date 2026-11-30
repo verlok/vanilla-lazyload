@@ -1,14 +1,13 @@
-import { hasEmptyStatus, hasStatusError } from "./data";
+import { hasEmptyStatus, hasStatusError } from "./data.js";
 
-export const toArray = (nodeSet) => Array.prototype.slice.call(nodeSet);
+export const toArray = (nodeSet) => Array.from(nodeSet);
 
 export const queryElements = (settings) =>
-  settings.container.querySelectorAll(settings.elements_selector);
+  settings.container ? settings.container.querySelectorAll(settings.elements_selector) : [];
 
 export const excludeManagedElements = (elements) => toArray(elements).filter(hasEmptyStatus);
 
-export const hasError = (element) => hasStatusError(element);
-export const filterErrorElements = (elements) => toArray(elements).filter(hasError);
+export const filterErrorElements = (elements) => toArray(elements).filter(hasStatusError);
 
 export const getElementsToLoad = (elements, settings) =>
   excludeManagedElements(elements || queryElements(settings));

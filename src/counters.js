@@ -1,15 +1,15 @@
 export const updateLoadingCount = (instance, delta) => {
-  if (!instance) return;
+  if (!instance) {return;}
   instance.loadingCount += delta;
 };
 
 export const decreaseToLoadCount = (instance) => {
-  if (!instance) return;
+  if (!instance) {return;}
   instance.toLoadCount -= 1;
 };
 
 export const setToLoadCount = (instance, value) => {
-  if (!instance) return;
+  if (!instance) {return;}
   instance.toLoadCount = value;
 };
 

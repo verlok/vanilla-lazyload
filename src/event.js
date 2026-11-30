@@ -1,14 +1,21 @@
-import { addClass, removeClass } from "./class";
-import { safeCallback } from "./callback";
-import { hasStatusNative, setStatus } from "./data";
-import { statusError, statusLoaded } from "./elementStatus";
-import { deleteTempImage, getTempImage } from "./tempImage";
-import { unobserve } from "./unobserve";
-import { decreaseToLoadCount, haveElementsToLoad, isSomethingLoading, updateLoadingCount } from "./counters";
-import { attrsSrcSrcsetSizes, restoreOriginalAttrs } from "./originalAttributes";
+import { addClass, removeClass } from "./class.js";
+import { safeCallback } from "./callback.js";
+import { hasStatusNative, setStatus } from "./data.js";
+import { statusError, statusLoaded } from "./elementStatus.js";
+import { deleteTempImage, getTempImage } from "./tempImage.js";
+import { unobserve } from "./unobserve.js";
+import {
+  decreaseToLoadCount,
+  haveElementsToLoad,
+  isSomethingLoading,
+  updateLoadingCount
+} from "./counters.js";
+import { restoreAttributes } from "./restoreAttributes.js";
 
 const elementsWithLoadEvent = ["IMG", "IFRAME", "VIDEO", "OBJECT"];
-export const hasLoadEvent = (element) => elementsWithLoadEvent.indexOf(element.tagName) > -1;
+export const hasLoadEvent = (element) => elementsWithLoadEvent.includes(element.tagName);
+
+const eventListenersMap = new WeakMap();
 
 export const checkFinish = (settings, instance) => {
   if (instance && !isSomethingLoading(instance) && !haveElementsToLoad(instance)) {
@@ -18,40 +25,55 @@ export const checkFinish = (settings, instance) => {
 
 export const addEventListener = (element, eventName, handler) => {
   element.addEventListener(eventName, handler);
-  element.llEvLisnrs[eventName] = handler;
+  let listeners = eventListenersMap.get(element);
+  if (!listeners) {
+    listeners = {};
+    eventListenersMap.set(element, listeners);
+  }
+  listeners[eventName] = handler;
 };
 
 export const removeEventListener = (element, eventName, handler) => {
   element.removeEventListener(eventName, handler);
 };
 
-export const hasEventListeners = (element) => {
-  return !!element.llEvLisnrs;
-};
+export const hasEventListeners = (element) => eventListenersMap.has(element);
 
 export const addEventListeners = (element, loadHandler, errorHandler) => {
-  if (!hasEventListeners(element)) element.llEvLisnrs = {};
+  if (!hasEventListeners(element)) {
+    eventListenersMap.set(element, {});
+  }
   const loadEventName = element.tagName === "VIDEO" ? "loadeddata" : "load";
   addEventListener(element, loadEventName, loadHandler);
   addEventListener(element, "error", errorHandler);
 };
 
 export const removeEventListeners = (element) => {
-  if (!hasEventListeners(element)) {
+  const eventListeners = eventListenersMap.get(element);
+  if (!eventListeners) {
     return;
   }
-  const eventListeners = element.llEvLisnrs;
-  for (let eventName in eventListeners) {
-    const handler = eventListeners[eventName];
+  for (const [eventName, handler] of Object.entries(eventListeners)) {
     removeEventListener(element, eventName, handler);
   }
-  delete element.llEvLisnrs;
+  eventListenersMap.delete(element);
 };
 
-export const doneHandler = (element, settings, instance) => {
+export const cleanupElementListeners = (element) => {
+  const tempImage = getTempImage(element);
+  if (tempImage) {
+    removeEventListeners(tempImage);
+    deleteTempImage(element);
+  }
+  removeEventListeners(element);
+};
+
+export const doneHandler = (element, settings, instance, goingNative = false) => {
   deleteTempImage(element);
-  updateLoadingCount(instance, -1);
-  decreaseToLoadCount(instance);
+  if (!goingNative) {
+    updateLoadingCount(instance, -1);
+    decreaseToLoadCount(instance);
+  }
   removeClass(element, settings.class_loading);
   if (settings.unobserve_completed) {
     unobserve(element, instance);
@@ -60,21 +82,21 @@ export const doneHandler = (element, settings, instance) => {
 
 export const loadHandler = (event, element, settings, instance) => {
   const goingNative = hasStatusNative(element);
-  doneHandler(element, settings, instance);
+  doneHandler(element, settings, instance, goingNative);
   addClass(element, settings.class_loaded);
   setStatus(element, statusLoaded);
   safeCallback(settings.callback_loaded, element, instance);
-  if (!goingNative) checkFinish(settings, instance);
+  if (!goingNative) {checkFinish(settings, instance);}
 };
 
 export const errorHandler = (event, element, settings, instance) => {
   const goingNative = hasStatusNative(element);
-  doneHandler(element, settings, instance);
+  doneHandler(element, settings, instance, goingNative);
   addClass(element, settings.class_error);
   setStatus(element, statusError);
   safeCallback(settings.callback_error, element, instance);
-  if (settings.restore_on_error) restoreOriginalAttrs(element, attrsSrcSrcsetSizes);
-  if (!goingNative) checkFinish(settings, instance);
+  if (settings.restore_on_error) {restoreAttributes(element);}
+  if (!goingNative) {checkFinish(settings, instance);}
 };
 
 export const addOneShotEventListeners = (element, settings, instance) => {

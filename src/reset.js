@@ -1,5 +1,5 @@
 import { SIZES, SRC, SRCSET } from "./constants.js";
-import { forEachPictureSource } from "./forEachSource";
+import { forEachPictureSource } from "./forEachSource.js";
 
 const removeImageAttributes = (element) => {
   element.removeAttribute(SRC);

@@ -1,6 +1,7 @@
-import { onEnter, onExit } from "./intersectionHandlers";
-import { shouldUseNative } from "./native";
-import { resetObserver } from "./unobserve";
+import { runningOnBrowser } from "./environment.js";
+import { onEnter, onExit } from "./intersectionHandlers.js";
+import { shouldUseNative } from "./native.js";
+import { resetObserver } from "./unobserve.js";
 
 export const isIntersecting = (entry) => entry.isIntersecting || entry.intersectionRatio > 0;
 
@@ -24,12 +25,13 @@ export const observeElements = (observer, elements) => {
 };
 
 export const updateObserver = (observer, elementsToObserve) => {
+  if (!observer) {return;}
   resetObserver(observer);
   observeElements(observer, elementsToObserve);
 };
 
 export const setObserver = (settings, instance) => {
-  if (shouldUseNative(settings)) {
+  if (!runningOnBrowser || shouldUseNative(settings) || !("IntersectionObserver" in window)) {
     return;
   }
   instance._observer = new IntersectionObserver((entries) => {

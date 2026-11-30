@@ -1,6 +1,6 @@
 const getSourceTags = (parentTag) => {
-  let sourceTags = [];
-  for (let i = 0, childTag; (childTag = parentTag.children[i]); i += 1) {
+  const sourceTags = [];
+  for (const childTag of parentTag.children) {
     if (childTag.tagName === "SOURCE") {
       sourceTags.push(childTag);
     }
@@ -13,11 +13,9 @@ export const forEachPictureSource = (element, fn) => {
   if (!parent || parent.tagName !== "PICTURE") {
     return;
   }
-  let sourceTags = getSourceTags(parent);
-  sourceTags.forEach(fn);
+  getSourceTags(parent).forEach(fn);
 };
 
 export const forEachVideoSource = (element, fn) => {
-  let sourceTags = getSourceTags(element);
-  sourceTags.forEach(fn);
+  getSourceTags(element).forEach(fn);
 };

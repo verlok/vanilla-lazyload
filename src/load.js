@@ -1,14 +1,15 @@
-import { setBackground, setImgsetBackground, setMultiBackground, setSources, setSourcesNative } from "./set";
-import { setStatus } from "./data";
-import { addOneShotEventListeners, hasLoadEvent } from "./event";
-import { statusNative } from "./elementStatus";
-import { addTempImage } from "./tempImage";
-import { saveOriginalBackgroundStyle } from "./originalAttributes";
+import {
+  setBackground,
+  setImgsetBackground,
+  setMultiBackground,
+  setSources,
+  setSourcesNative
+} from "./set.js";
+import { setStatus } from "./data.js";
+import { addOneShotEventListeners, hasLoadEvent } from "./event.js";
+import { statusNative } from "./elementStatus.js";
 
 const loadBackground = (element, settings, instance) => {
-  addTempImage(element);
-  addOneShotEventListeners(element, settings, instance);
-  saveOriginalBackgroundStyle(element);
   setBackground(element, settings, instance);
   setMultiBackground(element, settings, instance);
   setImgsetBackground(element, settings, instance);

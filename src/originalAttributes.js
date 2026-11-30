@@ -1,13 +1,15 @@
-import { DATA, ORIGINALS, POSTER, SIZES, SRC, SRCSET } from "./constants.js";
+import { DATA, POSTER, SIZES, SRC, SRCSET } from "./constants.js";
 
 export const attrsSrc = [SRC];
 export const attrsSrcPoster = [SRC, POSTER];
 export const attrsSrcSrcsetSizes = [SRC, SRCSET, SIZES];
 export const attrsData = [DATA];
 
-export const hasOriginalAttrs = (element) => !!element[ORIGINALS];
-export const getOriginalAttrs = (element) => element[ORIGINALS];
-export const deleteOriginalAttrs = (element) => delete element[ORIGINALS];
+const originalAttrsMap = new WeakMap();
+
+export const hasOriginalAttrs = (element) => originalAttrsMap.has(element);
+export const getOriginalAttrs = (element) => originalAttrsMap.get(element);
+export const deleteOriginalAttrs = (element) => originalAttrsMap.delete(element);
 
 // ## SAVE ##
 
@@ -19,14 +21,14 @@ export const setOriginalsObject = (element, attributes) => {
   attributes.forEach((attribute) => {
     originals[attribute] = element.getAttribute(attribute);
   });
-  element[ORIGINALS] = originals;
+  originalAttrsMap.set(element, originals);
 };
 
 export const saveOriginalBackgroundStyle = (element) => {
   if (hasOriginalAttrs(element)) {
     return;
   }
-  element[ORIGINALS] = { backgroundImage: element.style.backgroundImage };
+  originalAttrsMap.set(element, { backgroundImage: element.style.backgroundImage });
 };
 
 // ## RESTORE ##

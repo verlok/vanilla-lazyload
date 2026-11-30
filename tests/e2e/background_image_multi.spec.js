@@ -1,39 +1,28 @@
 import { expect, test } from "@playwright/test";
 
-const pagesWithSimpleImages = [
-  { url: "/demos/background_images_multi.html", description: "Multiple background images" }
-];
+test("Multiple background images", async ({ page }) => {
+  await page.goto("/demos/background_images_multi.html");
+  await page.waitForLoadState("load");
 
-for (const { url, description } of pagesWithSimpleImages) {
-  test(description, async ({ page }) => {
-    await page.goto(url);
-    const lazyElements = await page.locator(".lazy");
-    await page.waitForLoadState("load");
-    const elementsCount = await lazyElements.count();
+  const lazyElements = page.locator(".lazy");
+  const elementsCount = await lazyElements.count();
+  expect(elementsCount).toBeGreaterThan(2);
 
-    const devicePixelRatio = await page.evaluate(() => window.devicePixelRatio);
+  await expect(lazyElements.last()).not.toHaveAttribute("data-ll-status", /.+/);
 
-    // Eventually scroll into view and check if it loads
-    for (let i = 0; i < elementsCount; i++) {
-      const element = lazyElements.nth(i);
-      await element.scrollIntoViewIfNeeded();
+  const devicePixelRatio = await page.evaluate(() => window.devicePixelRatio);
 
-      // Set expectations
-      const dataBgMulti = await element.getAttribute("data-bg-multi");
-      const dataBgMultiHidpi = await element.getAttribute("data-bg-multi-hidpi");
-      const expectedBg = `background-image: ${dataBgMulti};`;
-      const expectedHiDpiBg = `background-image: ${dataBgMultiHidpi};`;
+  for (let i = 0; i < elementsCount; i++) {
+    const element = lazyElements.nth(i);
+    await element.scrollIntoViewIfNeeded();
 
-      if (!dataBgMultiHidpi) {
-        await expect(element).toHaveAttribute("style", expectedBg);
-        continue;
-      }
+    const dataBgMulti = await element.getAttribute("data-bg-multi");
+    const dataBgMultiHidpi = await element.getAttribute("data-bg-multi-hidpi");
+    const expectedBg =
+      devicePixelRatio > 1 && dataBgMultiHidpi ? dataBgMultiHidpi : dataBgMulti;
 
-      if (devicePixelRatio > 1) {
-        await expect(element).toHaveAttribute("style", expectedHiDpiBg);
-      } else {
-        await expect(element).toHaveAttribute("style", expectedBg);
-      }
-    }
-  });
-}
+    await expect(element).toHaveAttribute("style", `background-image: ${expectedBg};`);
+    await expect(element).toHaveAttribute("data-ll-status", "applied");
+    await expect(element).toHaveClass(/\bapplied\b/);
+  }
+});

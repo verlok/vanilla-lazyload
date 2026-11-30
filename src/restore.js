@@ -1,55 +1,16 @@
-import { removeClass } from "./class";
-
-import { hasEmptyStatus, hasStatusNative, resetStatus } from "./data";
-import { forEachPictureSource, forEachVideoSource } from "./forEachSource";
+import { removeClass } from "./class.js";
+import { hasEmptyStatus, hasStatusNative, resetStatus } from "./data.js";
+import { cleanupElementListeners } from "./event.js";
 import {
-  attrsData,
-  attrsSrc,
-  attrsSrcPoster,
-  attrsSrcSrcsetSizes,
-  deleteOriginalAttrs,
-  restoreOriginalAttrs,
-  restoreOriginalBgImage
-} from "./originalAttributes";
+  deleteOriginalAttrsForElement,
+  restoreAttributes,
+  restoreIframe,
+  restoreImg,
+  restoreObject,
+  restoreVideo
+} from "./restoreAttributes.js";
 
-export const restoreImg = (imgEl) => {
-  forEachPictureSource(imgEl, (sourceEl) => {
-    restoreOriginalAttrs(sourceEl, attrsSrcSrcsetSizes);
-  });
-  restoreOriginalAttrs(imgEl, attrsSrcSrcsetSizes);
-};
-
-export const restoreVideo = (videoEl) => {
-  forEachVideoSource(videoEl, (sourceEl) => {
-    restoreOriginalAttrs(sourceEl, attrsSrc);
-  });
-  restoreOriginalAttrs(videoEl, attrsSrcPoster);
-  videoEl.load();
-};
-
-export const restoreIframe = (iframeEl) => {
-  restoreOriginalAttrs(iframeEl, attrsSrc);
-};
-
-export const restoreObject = (objectEl) => {
-  restoreOriginalAttrs(objectEl, attrsData);
-};
-
-const restoreFunctions = {
-  IMG: restoreImg,
-  IFRAME: restoreIframe,
-  VIDEO: restoreVideo,
-  OBJECT: restoreObject
-};
-
-const restoreAttributes = (element) => {
-  const restoreFunction = restoreFunctions[element.tagName];
-  if (!restoreFunction) {
-    restoreOriginalBgImage(element);
-    return;
-  }
-  restoreFunction(element);
-};
+export { restoreImg, restoreVideo, restoreIframe, restoreObject };
 
 const resetClasses = (element, settings) => {
   if (hasEmptyStatus(element) || hasStatusNative(element)) {
@@ -64,8 +25,9 @@ const resetClasses = (element, settings) => {
 };
 
 export const restore = (element, settings) => {
+  cleanupElementListeners(element);
   restoreAttributes(element);
   resetClasses(element, settings);
   resetStatus(element);
-  deleteOriginalAttrs(element);
+  deleteOriginalAttrsForElement(element);
 };

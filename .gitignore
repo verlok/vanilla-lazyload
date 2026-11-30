@@ -40,3 +40,4 @@ _site
 /playwright/.cache/
 
 coverage
+/dist/
