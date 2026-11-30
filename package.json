@@ -27,7 +27,7 @@
     "jsdom": "^26.1.0",
     "prettier": "^3.5.3",
     "rollup": "^4.60.0",
-    "vitest": "^3.1.1"
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "npm run serve",
