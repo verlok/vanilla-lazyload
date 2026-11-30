@@ -22,7 +22,7 @@ describe("LazyLoad class", () => {
     unobserveSpy = vi.fn();
     disconnectSpy = vi.fn();
     originalIntersectionObserver = globalThis.IntersectionObserver;
-    globalThis.IntersectionObserver = vi.fn((cb) => {
+    globalThis.IntersectionObserver = vi.fn(function (cb) {
       lastObserverCallback = cb;
       return {
         observe: observeSpy,
