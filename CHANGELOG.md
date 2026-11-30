@@ -2,6 +2,11 @@
 
 ## Version 19
 
+#### 19.1.4
+
+- Fixed unobserving applied `data-bg-multi` and `data-bg-set` background elements when `unobserve_completed` is `true` (#651)
+- Updated dev dependencies
+
 #### 19.1.3
 
 - File `CHANGELOG.md` is now included in the package and installed along with it
