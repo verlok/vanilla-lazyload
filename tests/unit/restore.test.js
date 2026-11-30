@@ -250,7 +250,9 @@ describe("restore for single background image", () => {
     innerDiv.setAttribute("data-bg", `url(${url200})`);
     load(innerDiv, settings, instance);
     restore(innerDiv, settings);
-    expect(innerDiv.style.backgroundImage).toBe(`url(${url400})`);
+    expect(innerDiv.style.backgroundImage).toMatch(
+      new RegExp(`^url\\("?${url400.replace(".", "\\.")}"?\\)$`)
+    );
   });
 
   test("has no classes nor status after restore", () => {
@@ -308,7 +310,9 @@ describe("resetMultiBackground for multiple background image", () => {
     innerDiv.style.backgroundImage = `url(${url400})`;
     load(innerDiv, settings, instance);
     restore(innerDiv, settings);
-    expect(innerDiv.style.backgroundImage).toBe(`url(${url400})`);
+    expect(innerDiv.style.backgroundImage).toMatch(
+      new RegExp(`^url\\("?${url400.replace(".", "\\.")}"?\\)$`)
+    );
   });
 
   test("has no classes nor status after restore", () => {

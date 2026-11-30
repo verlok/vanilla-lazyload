@@ -133,6 +133,12 @@ describe("setSources for iframe", () => {
   });
 });
 
+const expectBackgroundUrl = (element, url) => {
+  expect(element.style.backgroundImage).toMatch(
+    new RegExp(`^url\\("?${url.replace(".", "\\.")}"?\\)$`)
+  );
+};
+
 describe("setBackground for single background image", () => {
   let innerDiv;
   const url100 = "100.gif";
@@ -151,8 +157,7 @@ describe("setBackground for single background image", () => {
   test("with initially empty style attribute", () => {
     innerDiv.setAttribute("data-bg", url200);
     setBackground(innerDiv, settings, instance);
-    // Test cheating: bug in JsDOM doesn't return the url("") with quotes inside
-    expect(innerDiv.style.backgroundImage).toBe(`url(${url200})`);
+    expectBackgroundUrl(innerDiv, url200);
   });
   test("with initially present style attribute", () => {
     innerDiv.setAttribute("data-bg", url100);
@@ -160,8 +165,7 @@ describe("setBackground for single background image", () => {
       padding: "1px"
     };
     setBackground(innerDiv, settings, instance);
-    // Test cheating: bug in JsDOM doesn't return the url("") with quotes inside
-    expect(innerDiv.style.backgroundImage).toBe(`url(${url100})`);
+    expectBackgroundUrl(innerDiv, url100);
   });
   test("with initially present style and background", () => {
     innerDiv.setAttribute("data-bg", url200);
@@ -170,8 +174,7 @@ describe("setBackground for single background image", () => {
       backgroundImage: `url(${url100})`
     };
     setBackground(innerDiv, settings, instance);
-    // Test cheating: bug in JsDOM doesn't return the url("") with quotes inside
-    expect(innerDiv.style.backgroundImage).toBe(`url(${url200})`);
+    expectBackgroundUrl(innerDiv, url200);
   });
 });
 
@@ -192,8 +195,7 @@ describe("setMultiBackground for multiple background image", () => {
   test("with initially empty style attribute", () => {
     innerDiv.setAttribute("data-bg-multi", `url(${url200})`);
     setMultiBackground(innerDiv, settings, instance);
-    // Test cheating: bug in JsDOM doesn't return the url("") with quotes inside
-    expect(innerDiv.style.backgroundImage).toBe(`url(${url200})`);
+    expectBackgroundUrl(innerDiv, url200);
   });
   test("with initially present style attribute", () => {
     innerDiv.setAttribute("data-bg-multi", `url(${url100})`);
@@ -201,8 +203,7 @@ describe("setMultiBackground for multiple background image", () => {
       padding: "1px"
     };
     setMultiBackground(innerDiv, settings, instance);
-    // Test cheating: bug in JsDOM doesn't return the url("") with quotes inside
-    expect(innerDiv.style.backgroundImage).toBe(`url(${url100})`);
+    expectBackgroundUrl(innerDiv, url100);
   });
   test("with initially present style and background", () => {
     innerDiv.setAttribute("data-bg-multi", `url(${url200})`);
@@ -211,8 +212,7 @@ describe("setMultiBackground for multiple background image", () => {
       backgroundImage: `url(${url100})`
     };
     setMultiBackground(innerDiv, settings, instance);
-    // Test cheating: bug in JsDOM doesn't return the url("") with quotes inside
-    expect(innerDiv.style.backgroundImage).toBe(`url(${url200})`);
+    expectBackgroundUrl(innerDiv, url200);
   });
 });
 
