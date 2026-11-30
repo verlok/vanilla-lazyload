@@ -176,7 +176,7 @@ Please note that the video poster can be lazily loaded too.
 
 ## 👩‍💻 Getting started - Script
 
-The latest, recommended version of LazyLoad is **19.1.3**.
+The latest, recommended version of LazyLoad is **19.1.4**.
 Note that if you need to support Internet Explorer 11, you need to use version 17.9.0 or below.
 
 Quickly understand how to upgrade from a previous version reading the [practical upgrade guide](UPGRADE.md).
@@ -186,14 +186,14 @@ Quickly understand how to upgrade from a previous version reading the [practical
 The easiest way to use LazyLoad is to include the script from a CDN.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.3/dist/lazyload.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.4/dist/lazyload.min.js"></script>
 ```
 
 OR, if you prefer to import it as an ES module:
 
 ```html
 <script type="module">
-  import LazyLoad from "https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.0.3/+esm";
+  import LazyLoad from "https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.4/+esm";
 </script>
 ```
 
@@ -237,7 +237,7 @@ Then include the script.
 ```html
 <script
   async
-  src="https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.3/dist/lazyload.min.js"
+  src="https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.4/dist/lazyload.min.js"
 ></script>
 ```
 
@@ -271,7 +271,7 @@ Then include the script.
 ```html
 <script
   async
-  src="https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.3/dist/lazyload.min.js"
+  src="https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.4/dist/lazyload.min.js"
 ></script>
 ```
 
