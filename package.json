@@ -19,7 +19,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.0",
     "@playwright/test": "^1.65.1",
-    "@rollup/plugin-terser": "^1.0.0",
+    "@rollup/plugin-terser": "^1.0.2",
     "@types/node": "^26.6.11",
     "eslint": "^9.39.0",
     "globals": "^16.0.0",
