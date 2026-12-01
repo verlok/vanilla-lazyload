@@ -87,13 +87,13 @@ jobs:
           (cd dist && zip -r "../vanilla-lazyload-${VERSION}-dist.zip" .)
 
       - name: Upload built dist directory
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-bundle
           path: dist/
 
       - name: Upload dist zip archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-zip
           path: vanilla-lazyload-*-dist.zip
