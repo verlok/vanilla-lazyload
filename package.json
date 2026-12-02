@@ -21,7 +21,7 @@
     "@playwright/test": "^1.65.1",
     "@rollup/plugin-terser": "^1.0.0",
     "@types/node": "^26.6.11",
-    "eslint": "^9.39.0",
+    "eslint": "^10.16.0",
     "globals": "^16.0.0",
     "http-server": "^14.1.1",
     "jsdom": "^26.1.0",
