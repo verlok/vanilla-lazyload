@@ -2,6 +2,14 @@
 
 ## Version 19
 
+#### 19.2.0
+
+- Fixed event listener cleanup using `WeakMap`, native loading counters, `destroy()` guard/cleanup, and `restore_on_error` attribute restoration
+- Improved TypeScript definitions (`LazyLoadElements`, nullable `container`/`thresholds`, optional `settings` in `LazyLoad.load`, `elements` parameter in `loadAll`)
+- Modernized `LazyLoad` to ES6 class syntax and updated build/lint/test tooling (Rollup, ESLint 10, Vitest, Playwright E2E suite)
+- Updated `README.md` documentation and added "Lazy anything" section (#547, #548)
+- Added automated CI release pipeline (`release.yml`) for npm OIDC Trusted Publishing, GitHub Releases, and GitHub Pages
+
 #### 19.1.4
 
 - Fixed unobserving applied `data-bg-multi` and `data-bg-set` background elements when `unobserve_completed` is `true` (#651)
