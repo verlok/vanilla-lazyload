@@ -5,7 +5,7 @@ LazyLoad is a lightweight (2.4 kB) and flexible script that **speeds up your web
 [![](https://data.jsdelivr.com/v1/package/npm/vanilla-lazyload/badge)](https://www.jsdelivr.com/package/npm/vanilla-lazyload)
 [![](https://github.com/verlok/vanilla-lazyload/actions/workflows/ci.yml/badge.svg)](https://github.com/verlok/vanilla-lazyload/actions/workflows/ci.yml)
 
-➡️ Jump to: [👨‍💻 Getting started - HTML](#-getting-started---html) - [👩‍💻 Getting started - Script](#-getting-started---script) - [✅ Best practices](#-best-practices) - [🥧 Recipes](#-recipes) - [📺 Demos](#-demos) - [🔌 API](#-api) - [😯 All features compared](#-all-features-compared)
+➡️ Jump to: [👨‍💻 Getting started - HTML](#%E2%80%8D-getting-started---html) - [👩‍💻 Getting started - Script](#%E2%80%8D-getting-started---script) - [✅ Best practices](#-best-practices) - [🥧 Recipes](#-recipes) - [📺 Demos](#-demos) - [🔌 API](#-api) - [😯 All features compared](#-all-features-compared)
 
 ---
 
@@ -518,7 +518,7 @@ NOTE: if the error was caused by a temporary network outage (navigator offline),
 
 ### Load LazyLoad without blocking rendering and clean up in SPAs
 
-- **Don't block rendering**: Place the `<script>` tag right before `</body>`, or load it with `async`, `defer`, or `<script type="module">` so LazyLoad never delays initial HTML parsing or LCP (see [Getting started - Script](#-getting-started---script)).
+- **Don't block rendering**: Place the `<script>` tag right before `</body>`, or load it with `async`, `defer`, or `<script type="module">` so LazyLoad never delays initial HTML parsing or LCP (see [Getting started - Script](#%E2%80%8D-getting-started---script)).
 - **Manage dynamic DOM & SPA lifecycles**: Call `lazyLoadInstance.update()` after injecting new lazy elements into the DOM (see [Dynamic content](#dynamic-content)), and call `lazyLoadInstance.destroy()` on component unmount or route teardown to disconnect the `IntersectionObserver` and avoid memory leaks. If your router caches DOM snapshots (e.g., Turbo), call `lazyLoadInstance.restoreAll()` before `destroy()`.
 
 ### Support printing and respect reduced motion
