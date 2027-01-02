@@ -24,7 +24,7 @@
     "eslint": "^10.16.0",
     "globals": "^16.0.0",
     "http-server": "^14.1.1",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "prettier": "^3.5.3",
     "rollup": "^4.68.9",
     "vitest": "^5.1.2"
